@@ -939,10 +939,18 @@ void dccAccessoryWrite(WORD acc_num, BOOL accOn) {
     dcc_queue_t * s_ptr = &(s_queue[s_head]);
 
     // Add to next S queue entry if possible
-    if (s_ptr->status.valid == 0) {
+    // From RCN-213 user accessory address range is 1 to 2048 inclusive
+    if ((s_ptr->status.valid == 0) && (0 < acc_num) && (2049 > acc_num)) {
         s_ptr->d[5] = 0; // clear error byte
 
-        acc_address.addr_int = (acc_num + 4) % 2048; // Max accessory address is 12 bit, as LS bit will be our event on/off, we will use up to  11 bits of the accessory number
+        // From RCN-213:
+        //   User accessory address 1 => DCC accessory address 4
+        //   ...
+        //   User accessory address 2044 => DCC accessory address 2047
+        //   User accessory address 2045 => DCC accessory address 0
+        //   ...
+        //   User accessory address 2048 => DCC accessory address 3
+        acc_address.addr_int = (acc_num + 3) % 2048; // Max accessory address is 12 bit, as LS bit will be our event on/off, we will use up to  11 bits of the accessory number
 
         // Work out accessory address from event number
         // From NMRA RP9.2.1 D - accessory decoder packet format
